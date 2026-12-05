@@ -24,7 +24,7 @@ export default () => {
             switch (e.key.toLowerCase()) {
                 case "c":
                     e.preventDefault();
-                    navigate("/cities");
+                    navigate("/cities", { state: { focusSearch: true } });
                     break;
                 case "f":
                     e.preventDefault();

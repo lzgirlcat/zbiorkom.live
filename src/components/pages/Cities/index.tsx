@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import CitySelect from "./CitySelect";
 import useBackendStore from "@/hooks/useBackendStore";
 import { useMap } from "@vis.gl/react-maplibre";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getInitialViewState } from "@/util/tools";
 
 const color = "#cdeda3";
@@ -19,6 +19,7 @@ export default () => {
     const [open, setOpen] = useState(true);
     const { current: map } = useMap();
     const navigate = useNavigate();
+    const { state } = useLocation();
 
     return (
         <Dialog
@@ -98,6 +99,7 @@ export default () => {
             >
                 <CitySelect
                     cities={cityList}
+                    autoFocus={!!state?.focusSearch}
                     onCityClick={(city) => {
                         setOpen(false);
                         localStorage.setItem("city", city.id);

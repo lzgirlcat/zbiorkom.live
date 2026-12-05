@@ -41,9 +41,10 @@ export const filterCities = (cities: City[], needle: string): City[] => {
 type Props = {
     cities: City[];
     onCityClick: (city: City) => void;
+    autoFocus?: boolean;
 };
 
-export default ({ cities, onCityClick }: Props) => {
+export default ({ cities, onCityClick, autoFocus }: Props) => {
     const { t } = useTranslation("Settings");
 
     const [starredCities, setStarredCities] = useState<string[]>(
@@ -60,6 +61,7 @@ export default ({ cities, onCityClick }: Props) => {
                 size="small"
                 placeholder={t("searchCities")}
                 fullWidth
+                autoFocus={autoFocus}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 sx={{
