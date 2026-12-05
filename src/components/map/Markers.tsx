@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Layer, Marker, Source } from "@vis.gl/react-maplibre";
 import VehicleMarker from "./VehicleMarker";
@@ -9,10 +9,12 @@ import useFilterStore from "@/hooks/useFilterStore";
 import { useShallow } from "zustand/react/shallow";
 import useMarkers from "@/hooks/useMarkers";
 import DotMarkers from "./DotMarkers";
-import { DotVehicle, EStop, EVehicle, Vehicle } from "typings";
+import MapAttribution from "./MapAttribution";
+import { EStop, EVehicle, Vehicle } from "typings";
 import cities from "cities";
 import { useTranslation } from "react-i18next";
 import { buildCitySuffix } from "@/util/tools";
+import { christmasKey, useChristmasKeys, useQueryChristmasPages } from "@/hooks/useQueryChristmas";
 
 export default ({ city }: { city: string }) => {
     const [routes, models] = useFilterStore(useShallow((state) => [state.routes, state.models]));
@@ -20,7 +22,7 @@ export default ({ city }: { city: string }) => {
     const { t } = useTranslation("Menu");
     const navigate = useNavigate();
 
-    const { vehicles, dots, stops, useDots, suggestedCity } = useMarkers({
+    const { vehicles, dots, stops, useDots, suggestedCity, attributions } = useMarkers({
         city,
         moveBadge: () => {
             badgeRef.current?.animate(
@@ -38,9 +40,29 @@ export default ({ city }: { city: string }) => {
     const showFleet = localStorage.getItem("fleet") === "true";
     const isFiltering = routes.length || models.length;
 
+    const { data: christmasPages } = useQueryChristmasPages();
+    const christmasPositions = useMemo(
+        () =>
+            (christmasPages || [])
+                .filter((page) => page.cities.includes(city))
+                .flatMap((page) => page.vehicles)
+                .flatMap((vehicle) => (vehicle.position ? [vehicle.position] : [])),
+        [christmasPages, city],
+    );
+    const christmasKeys = useChristmasKeys();
+    const shownKeys = new Set(
+        vehicles.map((vehicle) => christmasKey(vehicle[EVehicle.city], vehicle[EVehicle.id])),
+    );
+
+    const openVehicle = (vehicle: Vehicle) =>
+        navigate(
+            `/${city}/vehicle/${encodeURIComponent(vehicle[EVehicle.id])}` +
+                buildCitySuffix(vehicle[EVehicle.city], city),
+        );
+
     return (
         <>
-            {useDots && <DotMarkers vehicles={dots as DotVehicle[]} />}
+            {useDots && <DotMarkers dots={dots!} />}
 
             {!useDots &&
                 vehicles.map((vehicle) => (
@@ -49,14 +71,29 @@ export default ({ city }: { city: string }) => {
                         vehicle={vehicle as Vehicle}
                         showBrigade={showBrigade}
                         showFleet={showFleet}
-                        onClick={() =>
-                            navigate(
-                                `/${city}/vehicle/${encodeURIComponent(vehicle[EVehicle.id])}` +
-                                    buildCitySuffix(vehicle[EVehicle.city], city),
-                            )
-                        }
+                        christmas={christmasKeys.has(
+                            christmasKey(vehicle[EVehicle.city], vehicle[EVehicle.id]),
+                        )}
+                        onClick={() => openVehicle(vehicle as Vehicle)}
                     />
                 ))}
+
+            {!useDots &&
+                christmasPositions
+                    .filter(
+                        (position) =>
+                            !shownKeys.has(christmasKey(position[EVehicle.city], position[EVehicle.id])),
+                    )
+                    .map((position) => (
+                        <VehicleMarker
+                            key={`christmas-${position[EVehicle.city]}-${position[EVehicle.id]}`}
+                            vehicle={position}
+                            showBrigade={showBrigade}
+                            showFleet={showFleet}
+                            christmas
+                            onClick={() => openVehicle(position)}
+                        />
+                    ))}
 
             {stops.map((stop) => (
                 <Marker
@@ -78,6 +115,8 @@ export default ({ city }: { city: string }) => {
                     <StopMarker stop={stop} useStopCodeAsIcon={useStopCodeAsIcon} />
                 </Marker>
             ))}
+
+            <MapAttribution attributions={attributions} />
 
             <Badge
                 color="primary"

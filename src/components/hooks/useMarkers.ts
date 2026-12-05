@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useMap } from "@vis.gl/react-maplibre";
 import { ERoute, MapData, Stop } from "typings";
 import { useEventQuery } from "./useEventQuery";
+import { decodeDots } from "@/util/tools";
 
 type Props = {
     city: string;
@@ -74,21 +75,30 @@ export default ({ city, moveBadge }: Props) => {
 
         if (filterRoutes) params.set("filterRoutes", filterRoutes);
         if (filterModels) params.set("filterModels", filterModels);
-
-        const query = params.toString();
+        params.set("theme", "light");
 
         if (isFiltering) {
-            return `mapFeatures/0/0,0,0,0/stream${query ? `?${query}` : ""}`;
+            return `mapFeatures/0/0,0,0,0/stream?${params}`;
         }
 
         if (!mapState) return null;
-        return `mapFeatures/${mapState.zoom}/${mapState.bounds}/stream${query ? `?${query}` : ""}`;
+        return `mapFeatures/${mapState.zoom}/${mapState.bounds}/stream?${params}`;
     }, [isFiltering, mapState, routes, models, tempRoutes, tempModels]);
 
     const { data, initialData } = useEventQuery<
-        { positions: any[]; dots: any[] },
-        { stops: Stop[]; suggestedCity?: string }
+        { positions: any[]; dots: string; bbox?: [number, number, number, number]; attributions?: number[] },
+        { stops: Stop[]; suggestedCity?: string; attributions?: number[] }
     >(city, endpoint || "", { enabled: !!endpoint, resetKey: city });
+
+    const dots = useMemo(
+        () => (data?.dots && data.bbox ? decodeDots(data.dots, data.bbox) : undefined),
+        [data],
+    );
+
+    const attributions = useMemo(
+        () => [...new Set([...(initialData?.attributions || []), ...(data?.attributions || [])])],
+        [data?.attributions, initialData?.attributions],
+    );
 
     useEffect(() => {
         if (data?.positions && data.positions.length === 0 && (routes.length || models.length)) {
@@ -97,11 +107,12 @@ export default ({ city, moveBadge }: Props) => {
     }, [data, routes.length, models.length]);
 
     return {
-        useDots: data?.dots ? data.dots.length > 0 : false,
+        useDots: !!dots?.features.length,
         vehicles: data?.positions || [],
-        dots: data?.dots || [],
+        dots,
         stops: initialData?.stops || [],
         geoJson: undefined,
         suggestedCity: initialData?.suggestedCity,
+        attributions,
     };
 };

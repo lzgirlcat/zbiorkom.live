@@ -1,8 +1,8 @@
 import { getFromAPI } from "@/util/fetchFunctions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { ERoute, Route, SearchErrorResponse, SearchRawResponse, SearchResponse } from "typings";
-import { buildSearchView, getSearchGroupOrdering } from "@/util/tools";
+import { ERoute, Route, SearchErrorResponse, SearchResponse } from "typings";
+import { getSearchGroupOrdering, sortSearchSections } from "@/util/tools";
 import useFilterStore from "./useFilterStore";
 import { useQueryModels, useQueryRoutes } from "./useQueryRoutes";
 
@@ -19,17 +19,16 @@ export const useQuerySearch = ({ city, search }: { city: string; search?: string
             await new Promise((resolve) => setTimeout(resolve, 300));
             if (signal.aborted) return;
 
-            const data = await getFromAPI<SearchResponse | SearchRawResponse | SearchErrorResponse>(
+            const data = await getFromAPI<SearchResponse | SearchErrorResponse>(
                 city,
-                "search",
-                { query: search, raw: true },
+                "search/sections",
+                { query: search },
                 signal,
             );
 
             if (isErrorResponse(data)) throw new Error(data.error);
-            if ("groupNames" in data) return data;
 
-            return buildSearchView(getSearchGroupOrdering(), data, search);
+            return sortSearchSections(getSearchGroupOrdering(), data);
         },
         enabled: !!search,
     });

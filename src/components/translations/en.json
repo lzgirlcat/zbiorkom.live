@@ -82,14 +82,15 @@
         "selectDirection": "Select direction",
         "addStopsHere": "Your favorite stops",
         "howToAddStopsHere": "To add a stop, click the star ⭐ on the stop.",
-        "thanksToDirection": "By selecting a direction, we'll show only departures in the chosen place."
+        "thanksToDirection": "We show only departures to the chosen places. Remove all directions to see every departure again.",
+        "allDirections": "We show all departures. By selecting a direction, we'll show only departures to the chosen place.",
+        "editDirections": "Filter directions"
     },
     "Search": {
         "bestResults": "✨ Best result",
         "stops": "Stops",
         "vehicles": "Vehicles",
         "routes": "Routes",
-        "stations": "Stations",
         "howToUse": "How to use the search?",
         "howToVehicles": "Searching for vehicles",
         "vehiclesDescription": "Search using the fleet number (e.g., 5869), route (e.g., 105) or brigade (e.g., 105/1)",
@@ -99,7 +100,7 @@
         "routesDescription": "Search using the route number, e.g., 105.",
         "howToHistory": "Search history",
         "historyDescription": "We save recent searches so you can quickly return to them.",
-        "relations": "Relations",
+        "trips": "Trips",
         "howToRelations": "Searching for train relations",
         "relationsDescription": "Search using the relation number, e.g., 99267."
     },
@@ -242,6 +243,11 @@
     "Layers": {
         "layers": "Layers",
         "darkMode": "Dark mode"
+    },
+    "Attribution": {
+        "attributions": "Attributions",
+        "map": "Map",
+        "data": "Data"
     },
     "Backend": {
         "error": {

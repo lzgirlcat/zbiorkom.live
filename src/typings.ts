@@ -120,6 +120,14 @@ export enum EStop {
     exits = 9,
 }
 
+export type Attribution = [publisher: string, url: string, license: string];
+
+export enum EAttribution {
+    publisher = 0,
+    url = 1,
+    license = 2,
+}
+
 export type StopExit = [name: string, location: Location];
 
 export enum EStopExit {
@@ -364,69 +372,42 @@ export enum EVehicleInfo {
     imageHash = 4,
 }
 
-export type VehicleSearchTuple = [
-    id: string,
-    route: Route,
-    brigade: string,
-    headsign: string | undefined,
-    model: string | undefined,
-];
+export type VehicleSearchTuple = [position: Vehicle, headsign: string, model: string];
 
-export type StopSearchTuple = [id: string, city: string, name: string, group: Stop[]];
+export enum ESearchVehicle {
+    position = 0,
+    headsign = 1,
+    model = 2,
+}
 
-export type RelationSearchTuple = [
-    id: string,
-    route: Route,
-    shortName: string,
-    start: number,
-    end: number,
-    headsign: string,
-];
+export type StopGroup = [name: string, location: Location, stops: Stop[]];
+
+export enum EStopGroup {
+    name = 0,
+    location = 1,
+    stops = 2,
+}
+
+export type TripSearchMatch = { trip: Trip; days: [date: number, tripId: string][] };
+
+export type SearchSection =
+    | { kind: "stops"; results: StopGroup[] }
+    | { kind: "routes"; results: Route[] }
+    | { kind: "vehicles"; results: VehicleSearchTuple[] }
+    | { kind: "trips"; results: TripSearchMatch[]; truncated: boolean };
+
+export type SearchResponse = SearchSection[];
 
 export type SearchItem = {
     vehicle?: VehicleSearchTuple;
-    stop?: StopSearchTuple;
-    station?: StopSearchTuple;
+    stop?: StopGroup;
     route?: Route;
-    relation?: RelationSearchTuple;
+    trip?: Trip;
     borderTop?: boolean;
     borderBottom?: boolean;
 };
 
-export type SearchGroupName = "vehicles" | "stops" | "stations" | "routes" | "relations";
-
-export type SearchResponse = {
-    results: SearchItem[];
-    groups: number[];
-    groupNames: SearchGroupName[];
-};
-
-export type SearchRawResponse = {
-    positions: VehicleSearchTuple[];
-    stops: StopSearchTuple[];
-    stations: StopSearchTuple[];
-    routes: Route[];
-    relations: RelationSearchTuple[];
-};
-
 export type SearchErrorResponse = { error: "MISSING_QUERY" | "CITY_NOT_FOUND" };
-
-export enum ESearchVehicle {
-    id = 0,
-    route = 1,
-    brigade = 2,
-    headsign = 3,
-    model = 4,
-}
-
-export enum ESearchRelation {
-    id = 0,
-    route = 1,
-    shortName = 2,
-    start = 3,
-    end = 4,
-    headsign = 5,
-}
 
 export type Alert = [
     title: string,
@@ -448,22 +429,6 @@ export enum EAlert {
     activeUntil = 5,
     language = 6,
     detected = 7,
-}
-
-export type StopDirection = [
-    id: string,
-    name: string,
-    code: string | null,
-    direction: string | null,
-    routes: string | null,
-];
-
-export enum EStopDirection {
-    id = 0,
-    name = 1,
-    code = 2,
-    direction = 3,
-    routes = 4,
 }
 
 export interface BlogPost {
@@ -605,6 +570,10 @@ declare global {
     interface Window {
         historyLength: number;
         skipPadding: boolean;
+        /** Set once the app has rendered; until then index.html treats our script errors as a broken build. */
+        appBooted?: boolean;
+        /** Set by index.html when a new service worker is being installed. */
+        swUpdating?: boolean;
     }
 
     interface Gay {
@@ -614,6 +583,41 @@ declare global {
 
     var Gay: Gay;
 }
+
+export type ChristmasPhoto = {
+    id: string;
+    file: string;
+    author: string;
+    description: string;
+    createdAt: number;
+};
+
+export type ChristmasVehicle = {
+    city: string;
+    id: string;
+    name: string;
+    model: string;
+    position: Vehicle | null;
+    headsign: string;
+    photos: ChristmasPhoto[]; // the main one first
+};
+
+export type ChristmasPage = {
+    id: string;
+    name: string;
+    cities: string[];
+    vehicles: ChristmasVehicle[];
+};
+
+export type ChristmasLastSeen = {
+    city: string;
+    id: string;
+    timestamp: number;
+    location: Location;
+    route: string;
+    brigade: string;
+    stop: string;
+};
 
 export enum EStopDepartureStatus {
     Scheduled,

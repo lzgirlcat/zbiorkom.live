@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { DotVehicle, EVehicle, Vehicle, VehiclePlacement } from "typings";
+import { EVehicle, Vehicle, VehiclePlacement } from "typings";
 import { useEventQuery } from "./useEventQuery";
+import { decodeDots } from "@/util/tools";
 
 type Props = {
     city: string;
@@ -19,7 +20,7 @@ type Options = {
 
 export type MarkersData = {
     positions: Vehicle[];
-    dots: DotVehicle[];
+    dots?: GeoJSON.FeatureCollection<GeoJSON.MultiPoint>;
     placements: VehiclePlacement[];
     useDots: boolean;
     bbox?: [number, number, number, number];
@@ -37,14 +38,15 @@ export default ({ city, options, disabled }: Props) => {
             params.set("filterDirection", options.filterDirection.toString());
         }
         if (options.graph) params.set("graph", "1");
+        params.set("theme", "light");
 
-        const query = params.toString();
-        return `mapFeatures/0/0,0,0,0/stream${query ? `?${query}` : ""}`;
+        return `mapFeatures/0/0,0,0,0/stream?${params}`;
     }, [options.filterRoutes, options.filterModels, options.filterDirection, options.graph]);
 
     const { data: stream, loadingState } = useEventQuery<{
         positions: Vehicle[];
-        dots: DotVehicle[];
+        dots: string;
+        bbox?: [number, number, number, number];
         placements?: VehiclePlacement[];
     }>(city, endpoint, { enabled: !disabled, resetKey: endpoint });
 
@@ -52,9 +54,9 @@ export default ({ city, options, disabled }: Props) => {
         if (!stream) return undefined;
 
         const positions = stream.positions || [];
-        const dots = stream.dots || [];
+        const dots = stream.dots && stream.bbox ? decodeDots(stream.dots, stream.bbox) : undefined;
         const placements = stream.placements || [];
-        const useDots = dots.length > 0;
+        const useDots = !!dots?.features.length;
 
         let bbox: [number, number, number, number] | undefined;
         if (positions.length) {

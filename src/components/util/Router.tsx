@@ -38,6 +38,9 @@ const Route = lazy(() => import("@/pages/Route"));
 const Routes = lazy(() => import("@/pages/Routes"));
 const Search = lazy(() => import("@/pages/Search/"));
 
+const ChristmasDialog = lazy(() => import("@/christmas/ChristmasDialog"));
+const ChristmasPage = lazy(() => import("@/christmas/ChristmasPage"));
+
 export default () => {
     const router = createBrowserRouter([
         {
@@ -95,6 +98,14 @@ export default () => {
                                 {
                                     path: "layers",
                                     element: <></>,
+                                },
+                                {
+                                    path: "christmas",
+                                    element: (
+                                        <Suspense>
+                                            <ChristmasDialog />
+                                        </Suspense>
+                                    ),
                                 },
                                 {
                                     path: "executions",
@@ -339,6 +350,14 @@ export default () => {
                     ],
                 },
             ],
+        },
+        {
+            path: "/swiateczne-pojazdy/:page?",
+            element: (
+                <Suspense>
+                    <ChristmasPage />
+                </Suspense>
+            ),
         },
         {
             path: "*",

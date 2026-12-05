@@ -1,11 +1,8 @@
 import cities, { DEFAULT_LOCATION, DEFAULT_TIMEZONE } from "cities";
 import {
-    ESearchRelation,
     EStop,
-    SearchGroupName,
-    SearchItem,
-    SearchRawResponse,
     SearchResponse,
+    SearchSection,
     RouteGraphStop,
     Stop,
     VehicleType,
@@ -193,53 +190,26 @@ export const getInitialViewState = (cityId: string) => {
     }
 };
 
-const defaultSearchGroupOrdering: SearchGroupName[] = ["vehicles", "stops", "stations", "routes", "relations"];
+export type SearchGroupName = SearchSection["kind"];
 
-export const getSearchGroupOrdering = (): SearchGroupName[] =>
-    JSON.parse(localStorage.getItem("searchGroupOrdering") || JSON.stringify(defaultSearchGroupOrdering));
+const defaultSearchGroupOrdering: SearchGroupName[] = ["vehicles", "stops", "routes", "trips"];
 
-const searchItemKeys: Record<SearchGroupName, keyof SearchItem> = {
-    vehicles: "vehicle",
-    stops: "stop",
-    stations: "station",
-    routes: "route",
-    relations: "relation",
+// older saved orderings used "relations" (now "trips") and "stations" (merged into "stops")
+export const getSearchGroupOrdering = (): SearchGroupName[] => {
+    let stored: string[] = [];
+    try {
+        stored = JSON.parse(localStorage.getItem("searchGroupOrdering") || "[]");
+    } catch {}
+
+    const order = stored
+        .map((group) => (group === "relations" ? "trips" : group))
+        .filter((group): group is SearchGroupName => defaultSearchGroupOrdering.includes(group as SearchGroupName));
+
+    return [...new Set([...order, ...defaultSearchGroupOrdering])];
 };
 
-export const buildSearchView = (
-    order: SearchGroupName[],
-    raw: SearchRawResponse,
-    search?: string,
-): SearchResponse => {
-    const groups: Record<SearchGroupName, any[]> = {
-        vehicles: raw.positions ?? [],
-        stops: raw.stops ?? [],
-        stations: raw.stations ?? [],
-        routes: raw.routes ?? [],
-        relations: [...(raw.relations ?? [])],
-    };
-
-    const exactRelation = groups.relations.findIndex(
-        (relation) =>
-            relation[ESearchRelation.shortName] === search ||
-            relation[ESearchRelation.shortName].split(" ")[0] === search,
-    );
-    if (exactRelation > 0) groups.relations.unshift(groups.relations.splice(exactRelation, 1)[0]);
-
-    const groupNames = order.filter((type) => groups[type]?.length);
-
-    return {
-        results: groupNames.flatMap((type) =>
-            groups[type].map((result, index) => ({
-                [searchItemKeys[type]]: result,
-                borderTop: index === 0 || undefined,
-                borderBottom: index === groups[type].length - 1 || undefined,
-            })),
-        ),
-        groups: groupNames.map((type) => groups[type].length),
-        groupNames,
-    };
-};
+export const sortSearchSections = (order: SearchGroupName[], sections: SearchResponse): SearchResponse =>
+    [...sections].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 
 export const getStopPath = (city: string | undefined, stop: Stop | RouteGraphStop, type: VehicleType) =>
     `/${city}/${type === VehicleType.Train ? "station" : "stop"}/${encodeURIComponent(stop[EStop.id])}` +
@@ -273,3 +243,35 @@ const POLISH_FOLD: Record<string, string> = {
 
 export const normalizeSearch = (value: string) =>
     value.toLowerCase().replace(/[ąćęłńóśźż]/g, (char) => POLISH_FOLD[char] ?? char);
+
+// base64 of little-endian groups, one per colour: rgb u32, count u32, count × (x u16, y u16 across bbox)
+export const decodeDots = (
+    packed: string,
+    bbox: [number, number, number, number],
+): GeoJSON.FeatureCollection<GeoJSON.MultiPoint> => {
+    const bytes = atob(packed);
+    const u16 = (offset: number) => bytes.charCodeAt(offset) | (bytes.charCodeAt(offset + 1) << 8);
+    const [west, south, east, north] = bbox;
+    const lonStep = (east - west) / 0xffff;
+    const latStep = (north - south) / 0xffff;
+    const features: GeoJSON.Feature<GeoJSON.MultiPoint>[] = [];
+
+    for (let offset = 0; offset < bytes.length; ) {
+        const color = u16(offset) | (u16(offset + 2) << 16);
+        const count = u16(offset + 4) | (u16(offset + 6) << 16);
+        offset += 8;
+
+        const coordinates: GeoJSON.Position[] = [];
+        for (let i = 0; i < count; i++, offset += 4) {
+            coordinates.push([west + u16(offset) * lonStep, south + u16(offset + 2) * latStep]);
+        }
+
+        features.push({
+            type: "Feature",
+            geometry: { type: "MultiPoint", coordinates },
+            properties: { color: `#${color.toString(16).padStart(6, "0")}` },
+        });
+    }
+
+    return { type: "FeatureCollection", features };
+};

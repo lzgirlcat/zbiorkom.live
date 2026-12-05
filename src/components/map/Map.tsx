@@ -5,12 +5,14 @@ import { useLocation } from "react-router-dom";
 import { useMapStyleStore } from "@/hooks/useMapStyleStore";
 import { useShallow } from "zustand/react/shallow";
 import cities from "cities";
+import { useMapEntry } from "@/hooks/useGoBack";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { getInitialViewState } from "@/util/tools";
 
 export default memo(({ children }: { children: ReactElement[] }) => {
     const { pathname } = useLocation();
+    useMapEntry();
     const [selectedStyle, basicAppearance] = useMapStyleStore(
         useShallow((state) => [state.selectedStyle, state.basicAppearance]),
     );

@@ -4,11 +4,15 @@ import Markers from "@/map/Markers";
 import { Fab } from "@mui/material";
 import Helm from "@/util/Helm";
 import { useEffect } from "react";
+import { useQueryChristmasPages } from "@/hooks/useQueryChristmas";
+import ChristmasTree from "@/christmas/ChristmasTree";
 
 export default () => {
     const navigate = useNavigate();
     const { city } = useParams();
     const { pathname, state } = useLocation();
+    const { data: christmasPages } = useQueryChristmasPages();
+    const hasChristmas = christmasPages?.some((page) => page.cities.includes(city!) && page.vehicles.length);
 
     const isBrowsing = !pathname.split("/")[2] && state !== "menu";
 
@@ -67,6 +71,17 @@ export default () => {
             >
                 <LayersOutlined />
             </Fab>
+
+            {hasChristmas && (
+                <Fab
+                    sx={{ position: "absolute", right: 16, top: 16 * 13 }}
+                    color="primary"
+                    size="small"
+                    onClick={() => navigate(`/${city}/christmas`)}
+                >
+                    <ChristmasTree />
+                </Fab>
+            )}
 
             <Markers city={city!} />
 
